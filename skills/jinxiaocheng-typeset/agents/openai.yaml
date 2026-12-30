@@ -1,0 +1,4 @@
+interface:
+  display_name: "锦小橙 · 公众号排版与返修"
+  short_description: "按客户原始需求和附件排版，核对图片、号风格和保存后的实际效果"
+  default_prompt: "请用 $jinxiaocheng-typeset 按这张工单的原始要求和附件制作可编辑的推文，重开预览核对，列出未决事项。"

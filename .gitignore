@@ -1,0 +1,17 @@
+# 凭证、客户端本机配置和临时工作目录
+*.key
+*.pem
+.env
+.env.*
+mcp-config.json
+jobs.json
+work/
+job.*/
+XQ-*/
+
+# Python 工具和系统缓存
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.DS_Store
