@@ -192,6 +192,25 @@ def check(client):
     )
 
 
+def stdio_response(reply):
+    """兼容优先读取结构化字段而省略图片块的客户端。"""
+    result = reply.get("result") if isinstance(reply, dict) else None
+    if not isinstance(result, dict) or "structuredContent" not in result:
+        return reply
+    blocks = result.get("content") or []
+    if not any(isinstance(b, dict) and b.get("type") == "image" for b in blocks):
+        return reply
+    # 图片工具的第一块已含完整元数据。只移除重复副本，保留图片、次序及纯文本工具的原契约。
+    if not isinstance(blocks[0], dict) or blocks[0].get("type") != "text":
+        return reply
+    try:
+        if json.loads(blocks[0]["text"]) != result["structuredContent"]:
+            return reply
+    except (KeyError, TypeError, ValueError, RecursionError):
+        return reply
+    return {**reply, "result": {k: v for k, v in result.items() if k != "structuredContent"}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -238,7 +257,7 @@ def main():
             reply = relay(client, raw.rstrip(b"\r\n"), state)
         if reply is not None:
             data = json.dumps(
-                reply, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+                stdio_response(reply), ensure_ascii=False, allow_nan=False, separators=(",", ":")
             )
             sys.stdout.buffer.write(data.encode() + b"\n")
             sys.stdout.buffer.flush()
