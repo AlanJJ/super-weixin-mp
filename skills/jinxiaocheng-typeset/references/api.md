@@ -18,7 +18,7 @@ python3 scripts/jxc.py list --key ../client.key --out ../jobs.json
 | `blind` | 仅 MCP 指定工单盲测。用 `job.py` 或直接连 MCP。禁止通用 HTTP、历史成稿、原向导和写入 |
 | `replay` | 隔离回放，读取授权范围内的原话、来件及样式。试排和重开都不落稿。勾选全部历史时仅授权签发时有权限的工单，后来的新单不会自动加入 |
 | `copy` | 每个应用对每单有一个固定的新稿号。只在首次保存时新建，后续修订仍沿用该副本。重新签发应用会分配新的目标，请勿用重签代替断线重试 |
-| `edit` | 原稿局部修订，仅限制作账号已经接单、仍在处理且有编辑权限的稿。已有画布只接受 `patch`。遇到转派、完结或版本变化停止 |
+| `edit` | 原稿修订，仅限制作账号已接、仍在处理且有编辑权限的稿。局部修订用 `patch`，内部群单在工具明确提供时可用 `reflow` 整篇重排。遇到转派、完结或版本变化停止 |
 
 ## 一单一目录
 
@@ -109,6 +109,26 @@ python3 scripts/workspace.py verify --dir ../case-a --key ../client.key
 
 - 新增的 `textIndent` 为正文或导语的首行缩进像素，整数 0–64。`keepTogether` 是当前块内短语数组，每段最多 24 组，每个不超过 48 字。它允许在粗体内部保护数字与单位，过长时会安全换行，仍需读实测行数。
 - `image.align` 支持 left、center、right。选用 `choices={"b-2":"pair"}` 后可在第一个图片块给 `leftPercent` 整数 25–75。也兼容给两张图片各填互补的 `width`。不要同时指定单图对齐。双图图注单独放一段。整篇试排出现待配图会停止。
+
+## 原稿整篇换版
+
+仅限当前工具清单中明确列出 `reflow` 的内部群单。使用最新 `read_canvas` 的工单版本、稿件版本和画布时间，按完整 `compose` 提供原件、题名、模板和全部图文块，模式填 `reflow`。默认沿用封面和发布设置。样刊的 `outsideTail` 代表独立置于框外、账号片尾前的连续末尾正文段数。保存仍需本轮同一计划的真实试排回执，遇到新补件或版本冲突要重新核对。
+
+## 素材选择与套用
+
+先从 MCP 的 `search_materials` 取在架素材的 `materialId` 和 `materialRevision`。在 `compose`、`patch` 或有权限的 `reflow` 计划中，可选填 `materials`，最多 12 处。以下编号仅作结构示意。
+
+```json
+{
+  "mode": "patch",
+  "ticketRevision": 4,
+  "revision": 2,
+  "nativeStamp": "当前回读值",
+  "materials": [{"part":"b-2","materialId":123,"materialRevision":1}]
+}
+```
+
+按 `read_canvas` 或 `inspect_layout` 中的版块编号定位。组合照片只填第一处，按 `photoGroups` 选择同层实际可用张数。不得传素材 HTML、图链、底层字段或未授权的快照。应用后看 `appliedMaterials` 和新校样，原图、文字或链接发生非预期变化时停止。遇到素材改版或下架重新检索，稿件更新则重新读取画布。
 
 ## 局部返修
 
