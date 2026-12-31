@@ -582,21 +582,42 @@ def inspect_rules(m, ctx, folder, plan, pic, checks):
 
 def screens(m, ctx, folder, ref, full, focus=None, *, all_widths=False):
     metrics = []
+    # focus 在整篇中定位，限制的是单次请求。优先随翻页分批取回，不截掉长稿后半段的核对项。
+    focus = focus or []
+    limit = m.tools["render_proof"].get("focus", {}).get("maxItems", 48)
+    require(type(limit) is int and limit > 0, "手机校样重点项上限无效")
     for width in (320, 375, 390):
         continuous = all_widths or (width == 375 and full)
         batch = continuous and "pages" in m.tools["render_proof"]
+        first = len(metrics)
+        measured = []
         offset = 0
         first_height = None
-        while offset is not None:
+        while offset is not None or len(measured) < len(focus):
+            terms = focus[len(measured):len(measured) + limit]
             frame, media = m.invoke(
                 "render_proof",
                 ticket=ctx["ticket"],
                 **ref,
                 width=width,
-                offset=offset,
-                **({"pages": 5} if batch else {}),
-                **({"focus": focus} if focus and not offset else {}),
+                offset=offset or 0,
+                **({"pages": 5} if batch and offset is not None else {}),
+                **({"focus": terms} if terms else {}),
             )
+            if terms:
+                found = frame.pop("focus", [])
+                require([item["term"] for item in found] == terms, "校样重点项缺失或顺序变化")
+                if measured:
+                    base = metrics[first]
+                    require(
+                        frame["digest"] == base["digest"] and frame["width"] == width
+                        and frame["height"] == first_height and _matching_boxes(base, frame),
+                        "分批核对时版面已变化，请重取同版校样",
+                    )
+                measured.extend(found)
+            if offset is None:
+                # 正文翻完后补查剩余短语，不把重复取回的首屏计作新的页面。
+                continue
             pages = frame.pop("frames", None) or [
                 {"offset": frame["offset"], "nextOffset": frame["nextOffset"]}
             ]
@@ -618,13 +639,14 @@ def screens(m, ctx, folder, ref, full, focus=None, *, all_widths=False):
                     "校样翻页不连续",
                 )
                 if offset:
-                    frame.pop("focus", None)
                     frame.pop("imageBoxes", None)
                 local = save_image(folder / f"w{width}-{offset}", item)
                 metrics.append({**frame, **page, "localFile": local})
                 offset = nxt
             if not continuous:
-                break
+                offset = None
+        if measured:
+            metrics[first]["focus"] = measured
     return metrics
 
 
@@ -667,8 +689,8 @@ def proof(m, args, ctx):
     )
     focus = list(dict.fromkeys(checks["bold"] + terms))
     require(
-        len(focus) <= 48 and all(len(t) <= 160 for t in focus),
-        "请选取不超过 48 个重点短语，每个最多 160 字",
+        all(isinstance(t, str) and t.strip() and len(t) <= 160 for t in focus),
+        "每个重点短语需为 1 至 160 字的非空文字",
     )
     shots = screens(m, ctx, dest, ref, args.full, focus, all_widths=args.all_widths)
     require(
