@@ -575,7 +575,8 @@ def inspect_rules(m, ctx, folder, plan, pic, checks):
         "confirmedCredits 需逐行注明实际依据",
     )
     for item in pic.get("creditReview", []):
-        if item["reason"] != "原件未列明" or not confirmed.get(item["line"]):
+        # 原件中相同署名可能分别对应多张照片。必须逐处给出依据，空行和额外重复仍不能放行。
+        if item["reason"] not in ("原件未列明", "原件多处同文") or not confirmed.get(item["line"]):
             issues.append(f"请核对署名（{item['reason']}）{item['line']}")
     return issues
 
