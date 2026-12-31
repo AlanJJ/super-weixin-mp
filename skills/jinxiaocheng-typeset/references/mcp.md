@@ -71,6 +71,7 @@ python3 scripts/mcp_stdio.py --key ../client.key --config
 | --- | --- | --- |
 | 身份与工单 | `typeset_status`、`list_jobs`、`read_job`、`read_prior_inputs` | 查询委托和原始要求，不代替工作台接单 |
 | 原件与图片 | `parse_source`、`read_attachment`、`view_image` | 按工单和附件编号访问。PDF 可下载后由接入方阅读，Word 可直接解析段落、图和表 |
+| 排版审美 | `get_aesthetics`、`review_aesthetics` | 只查本单所属号的规范与历史统计，复核绑定本次校样，不发消息、不写稿 |
 | 号风格与模板 | `list_styles`、`recommend_articles`、`reference_styles` | 本号在架版本、验收标准和指定栏目的往期文章。最后一项仅限隔离回放 |
 | 编辑器素材 | `search_materials`、`inspect_material`、`preview_materials`、`apply_material` | 在架公共素材检索、核对、原图多款对比及整稿试排，均不落稿 |
 | 画布与排版 | `read_canvas`、`preview_layout` | 读取及重开、整篇试排、局部改字、图位调换、封面取景、允许的样式微调 |
@@ -84,6 +85,8 @@ python3 scripts/mcp_stdio.py --key ../client.key --config
 > 只使用锦小橙 MCP，先读授权范围和工单列表，再选定我指定的需求编号。核对原话、最新补充、附件用途和本号验收标准，确认公众号和目标稿。按原件做一轮试排，展示 375 像素宽的校样，核对最窄屏下的标题、图序、表格与署名，并列出需要我确认的事项。本次只试排，不保存。
 
 ### 读原件并生成试排
+
+先取 `list_styles` 和 `get_aesthetics(ticket, subject)`，subject 用本篇原件题名或题材。后者的 `reviewGuide` 是独立审美技能。结合 `history.markdown`、`history.guidance` 和人工补充选款。保留 guideId，按步骤核对最终 previewId 的三档全篇校样。按真实观察填写五项分数与依据、四项硬性结论，再调 `review_aesthetics`。低于 85 分、漏图、错文、署名错误、客户要求未满足或缺校样均不得交付。只在获准分批保存的非末批传 `intermediate=true`（以工具参数为准）。
 
 1. `list_jobs` 每页至多 50 条，用返回的 `next` 作为 `cursor` 续读。每个工具的 `ticket` 用完整 `ticketId` 或唯一的 `XQ-` 需求编号。按 `postId` 和篇内序号区分同名稿。每一步都只处理当前授权。
 2. `read_job` 获取原话、补充和附件。`list_styles` 同时看通用与本号标准，按 `keyword` 搜索本号在架模板，核对 `revision`。隔离回放有 `reference_styles`，不能用它替换正式稿的号归属。客户指定本号往期栏目时可用 `recommend_articles` 查询真实标题和链接。
@@ -117,6 +120,17 @@ python3 scripts/mcp_stdio.py --key ../client.key --config
 3. 用 `preview_materials` 在同一位置看候选对照。图框用同组原照，标题和正文使用原文前 120 字，外框用示意段落。长标题优先选能换行的高对比款，避免自动加编号或引入示例词。传 `ticket`、目标版块 `part` 和 `candidates`，每项仅填检索返回的 `materialId`、`materialRevision`，一次 1 至 4 款。基于前一版试排要带 `previewId`。优先选择能看清人物、设备或关键文字的款式，避免错落排法遮挡现场。只看局部不能证明整篇已改。
 4. 用 `apply_material` 传同一 `ticket`、`part` 和选中的 `materialId`、`materialRevision`。基于已存稿带 `ticketRevision`、`revision`、`nativeStamp`，基于新稿或上次校样只带对应 `previewId`，两种来源二选一。换下一处时接着用新回执。也可用 `preview_layout` 的 `plan.materials` 一次指定多个不重叠的位置。
 5. 用返回的新 `previewId` 检查整稿的 `parts`、`images`、`checks` 和 `render_proof`。同排须看两图纵坐标、左右顺序、实际显示大小和留白。确认封面、图注、正文和首尾未被改动。素材不匹配就换候选，未获准保存时停在校样。已授权的保存沿用正常回执流程。
+
+### 局部样式微调
+
+`patch` 的 `plan.styles` 按实际版块 id 指定属性，例如 `{"b-7":{"letterSpacing":0,"paddingX":4}}`。先确认位置和角色，数字用像素值，`lineHeight` 用倍数。正文 `body` 可调 `fontSize`、`letterSpacing`、`lineHeight`、`paddingX`、`marginBottom` 等，不能直接设 `fontWeight`。正文需要醒目标识时，按实际角色搜索带强调效果的素材。局部调整避免用 `@body` 影响全文。
+
+### 分批修改同一篇稿
+
+- 先列出需要变动的位置，按本轮工具上限分组。读取和候选比较可以分批，互相依赖的图组保持完整。当前每份计划最多 12 个素材位置，沿用 `previewId` 会累积不同位置。对已存稿批量换款，确认款式后优先用一次 `preview_layout` 试排整批，在 `plan.materials` 中列全本批的 `part`、`materialId`、`materialRevision`，避免逐处重画整篇。新计划不继承未保存的试排。
+- 仅在有写入授权、允许中间存稿且每批都能保持稿件完整时分批保存。每批单独核对校样、按下节保存并回读。新批次用新操作号，同一提交遇到超时只查原号。未核实上批保存结果、版本发生意外变化或授权已变时，停止写入并核对。只读回放可分组试排，不能当成合并后的成稿。
+- 以上一批保存后 `read_canvas(fresh=true)` 的 `ticketRevision`、`revision`、`nativeStamp` 开新 `patch`，重新定位剩余版块，只提交尚未完成的改动。不要带上批的 `previewId`，不要重新从原件覆盖已做的调整。
+- 每批的 `appliedMaterials` 只说明该批的选款。最后重开全稿，逐组核对版块样式、图文顺序、封面和署名。只有最后一批回执与当前保存稿一致且所有要求核验完成，才提交最终结果。
 
 ### 看清实稿再保存
 

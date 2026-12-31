@@ -168,6 +168,31 @@ def earlier_jobs(m, req):
     return result
 
 
+def aesthetic_notes(data):
+    if not data:
+        return ""
+    h = data["history"]
+    return "\n\n".join(("", "## 本号审美补充", data["markdown"], h["markdown"],
+                          "## " + h["topic"] + " · 同类 " + str(h["matched"]) + " 篇",
+                          h["guidance"], data["reviewGuide"]))
+
+
+def score(m, args, ctx):
+    """同一版的评分由看过校样的排版员填写，脚本只转交、回读，不生成虚假分数。"""
+    folder = args.dir
+    trial = load(folder / "trial.json")
+    ratings = load(folder / "scores.json")
+    require(set(ratings) <= {"scores", "checks", "differenceNote"}, "scores.json 仅包含评分、核对项和差异说明")
+    require(fingerprint(trial) == load(folder / "review.json")["trial"], "试排已变化，请重新查看校样")
+    guide = load(folder / "styles.json").get("aesthetics")
+    if args.subject or not guide:
+        guide = m.call("get_aesthetics", ticket=ctx["ticket"], subject=args.subject or "")
+    result = m.call("review_aesthetics", ticket=ctx["ticket"], previewId=trial["previewId"],
+                    guideId=guide["guideId"], **ratings)
+    put(folder / "aesthetic-review.json", result)
+    return result
+
+
 def initialize(m, args):
     folder = args.dir
     require(args.code, "需要 --code 需求编号")
@@ -190,6 +215,8 @@ def initialize(m, args):
         "工单或目标已变，请重新读取",
     )
     styles = m.pages("list_styles", "templates", ticket=ticket)
+    if "get_aesthetics" in m.tools:
+        styles["aesthetics"] = m.call("get_aesthetics", ticket=ticket, subject=(args.subject or req.get("title") or "")[:240])
     require(req["accountId"] == styles["accountId"], "号风格与目标号不一致")
     source = None
     words = [
@@ -237,7 +264,7 @@ def initialize(m, args):
         "## 通用要求\n\n"
         + styles["common"]
         + "\n\n## 本号补充\n\n"
-        + styles["standard"],
+        + styles["standard"] + aesthetic_notes(styles.get("aesthetics")),
     )
     forward = req.get("forwardSource") if req.get("blind") else None
     previous_links = [p["forwardSource"] for p in earlier if p.get("forwardSource")]
@@ -1261,6 +1288,7 @@ def run(m, args):
     return {
         "photos": photos,
         "proof": proof,
+        "score": score,
         "edges": edges,
         "detail": detail,
         "save": save,
@@ -1278,6 +1306,7 @@ def main():
             "photos",
             "references",
             "proof",
+            "score",
             "edges",
             "detail",
             "save",
@@ -1290,6 +1319,7 @@ def main():
     )
     p.add_argument("--dir", type=Path, required=True)
     p.add_argument("--code")
+    p.add_argument("--subject", help="用于历史题材匹配的当前原稿标题或题材")
     p.add_argument(
         "--omit", nargs="+", type=int, help="edges 指定经核对要移除的全部原文首尾图号"
     )

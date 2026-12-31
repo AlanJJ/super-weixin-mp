@@ -1,0 +1,4 @@
+interface:
+  display_name: "锦小橙 · 排版审美"
+  short_description: "依据本号历史样刊和稿件题材选择版式，核对手机校样并逐项评分"
+  default_prompt: "请用 $jinxiaocheng-aesthetics 按本号历史样刊和客户需求复核这篇稿的排版，列出依据、扣分项和交付结论。"

@@ -1,6 +1,10 @@
 # super-weixin-mp
 
-让 AI 排版员按公众号工单制作、返修和复核可编辑的推文。仓库提供[锦小橙排版 Skill](skills/jinxiaocheng-typeset/SKILL.md) 和 Python 客户端。使用时需要一个支持对应 MCP 接口的工作台和有效的排版授权。
+让 AI 排版员按公众号工单制作、返修和复核可编辑的推文。仓库提供[锦小橙排版 Skill](skills/jinxiaocheng-typeset/SKILL.md)、[独立审美 Skill](skills/jinxiaocheng-aesthetics/SKILL.md) 和 Python 客户端。使用时需要一个支持对应 MCP 接口的工作台和有效的排版授权。
+
+## 审美复核
+
+从 `get_aesthetics` 读取本号人工补充、最近最多 30 篇已发文章的样式统计和同题材建议。按客户要求选择模板、配色与组件。使用 `render_proof` 看完同一校样的三档手机宽度，再提交 `review_aesthetics`。五项满分 100，至少 85 分且四项硬性核对均通过，才可交付预览。回放始终只读。
 
 ## 可以做什么
 
@@ -41,7 +45,7 @@ python3 scripts/mcp_stdio.py --key "$JXC_KEY_FILE" --check
 
 ## 处理第一单
 
-将完整的 `skills/jinxiaocheng-typeset` 目录交给支持 Skill 的客户端。支持远程 MCP 的客户端可按[接口连接说明](skills/jinxiaocheng-typeset/references/mcp.md)配置。需要本机 stdio 配置时运行 `python3 scripts/mcp_stdio.py --key "$JXC_KEY_FILE" --config`，将输出保存在本机。
+将 `skills/jinxiaocheng-typeset` 和 `skills/jinxiaocheng-aesthetics` 两个目录一起交给支持 Skill 的客户端。支持远程 MCP 的客户端可按[接口连接说明](skills/jinxiaocheng-typeset/references/mcp.md)配置。需要本机 stdio 配置时运行 `python3 scripts/mcp_stdio.py --key "$JXC_KEY_FILE" --config`，将输出保存在本机。
 
 也可以继续在技能目录用命令行处理。
 

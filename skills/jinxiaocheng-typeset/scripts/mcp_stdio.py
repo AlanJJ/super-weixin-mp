@@ -21,6 +21,8 @@ READ_TOOLS = frozenset(
         "read_job",
         "read_prior_inputs",
         "list_styles",
+        "get_aesthetics",
+        "review_aesthetics",
         "search_materials",
         "inspect_material",
         "preview_materials",

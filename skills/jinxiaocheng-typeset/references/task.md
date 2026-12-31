@@ -92,6 +92,10 @@ draft.write(must=["培训安排"], forbid=["点击编辑"], paragraphs=[1,2,3])
 
 `Draft.write()` 会保留已有的图序、表格、重点和待确认事项。调整计划后再跑出图序冲突时，回到原话判断。只有确认要求已经改变时才手工修订检查项，不要在每次试排前清空清单。
 
+### 审美复核
+
+开工时可在 `job.py open` 加 `--subject` 指定本稿题名或题材。读 `standards.md` 中的人工规范、本号样刊归纳与稿型建议。按独立审美技能看完 `proof --all-widths` 后在工作目录维护 `scores.json`（仅含 `scores`、`checks` 和可选 `differenceNote`），执行 `python3 scripts/job.py score --dir ../work`。核对 `aesthetic-review.json` 的 `passed` 与扣分项，未通过不能作为交付版本。试排回放不会落稿。
+
 ### 先写验收约束
 
 - `paragraphs` 是客户选中版本的原文段号清单。使用原件的 T 编号，允许第一段完整用作推文标题。另定新篇名又要求保留原标题时，将原标题单独保留在正文。明确不要的其他版本可把独有句子写入 `forbid`。
